@@ -1,0 +1,20 @@
+2025-07-20 10:15:41 ERROR Database connection timeout after 30 seconds
+2025-07-20 10:15:42 WARNING Unauthorized login attempt detected: IP=192.168.5.55
+2025-07-20 10:15:43 ERROR NullPointerException at service.UserService.fetchDetails()
+2025-07-20 10:15:44 CRITICAL Disk failure: /dev/sda1 unreadable
+2025-07-20 10:15:45 ERROR Out of memory while processing user request
+2025-07-20 10:15:46 WARNING CPU usage exceeded 95% for 60 seconds
+2025-07-20 10:15:47 ERROR Failed to send email: SMTP server unreachable
+2025-07-20 10:15:48 CRITICAL Data integrity check failed: checksum mismatch
+2025-07-20 10:15:49 ERROR File upload failed: file_size_exceeded_limit
+2025-07-20 10:15:50 WARNING Rate limit exceeded: user_id=1050
+2025-07-20 10:15:51 ERROR Exception in thread "worker-7": IndexOutOfBoundsException
+2025-07-20 10:15:52 CRITICAL Service crashed unexpectedly: service_name=payment-gateway
+2025-07-20 10:15:53 ERROR Unable to fetch user profile: user_id=9999 not found
+2025-07-20 10:15:54 WARNING High latency detected: endpoint=/api/search, time=1893ms
+2025-07-20 10:15:55 ERROR Internal server error: HTTP 500 at /auth/validate
+2025-07-20 10:15:56 CRITICAL Unauthorized access to admin panel detected
+2025-07-20 10:15:57 ERROR Log rotation failed: permission denied on /var/logs
+2025-07-20 10:15:58 WARNING Low disk space: less than 5% remaining
+2025-07-20 10:15:59 ERROR Job failed: job_id=sync-2345, reason=connection reset
+2025-07-20 10:16:00 CRITICAL Kernel panic: not syncing: Fatal exception

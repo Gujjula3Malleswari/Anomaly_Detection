@@ -1,0 +1,299 @@
+{% extends "base.html" %}
+
+{% block title %}Analysis Results - LogGuard AI{% endblock %}
+
+{% block content %}
+<!-- Results Header -->
+<div class="main-content">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-md-8">
+                <h1 class="display-6 fw-bold mb-3">
+                    <i class="fas fa-chart-bar me-3 text-primary"></i>
+                    Analysis Results
+                </h1>
+                <p class="lead text-muted">
+                    Analysis of {{ result.log_file.filename }} completed on {{ result.created_at.strftime('%Y-%m-%d %H:%M:%S') }}
+                </p>
+            </div>
+            <div class="col-md-4 text-end">
+                <a href="{{ url_for('dashboard') }}" class="btn btn-outline-primary">
+                    <i class="fas fa-arrow-left me-2"></i>Back to Dashboard
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Summary Statistics -->
+<div class="main-content">
+    <div class="container">
+        <div class="row">
+            <div class="col-md-3">
+                <div class="stats-card">
+                    <div class="stats-number">{{ result.total_logs }}</div>
+                    <p class="mb-0">Total Logs</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stats-card">
+                    <div class="stats-number">{{ result.anomaly_count }}</div>
+                    <p class="mb-0">Anomalies Detected</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stats-card">
+                    <div class="stats-number">{{ result.anomaly_percentage }}%</div>
+                    <p class="mb-0">Anomaly Rate</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stats-card">
+                    <div class="stats-number">{{ result.total_logs - result.anomaly_count }}</div>
+                    <p class="mb-0">Normal Logs</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Anomaly Details -->
+<div class="main-content">
+    <div class="container">
+        <div class="card">
+            <div class="card-header bg-{{ 'danger' if result.anomaly_percentage > 5 else 'warning' if result.anomaly_percentage > 1 else 'success' }} text-white">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    Detected Anomalies ({{ grouped_anomalies|length }})
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if grouped_anomalies %}
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th>Index</th>
+                                    <th>Severity</th>
+                                    <th>Template</th>
+                                    <th>Count</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for anomaly in grouped_anomalies %}
+                                    <tr>
+                                        <td>
+                                            <span class="badge bg-secondary">{{ anomaly.line_number }}</span>
+                                        </td>
+                                        <td>
+                                            {% set sev = anomaly.severity.upper() %}
+                                            <span class="badge 
+                                                {% if sev == 'DEBUG' %}bg-secondary
+                                                {% elif sev == 'INFO' %}bg-info
+                                                {% elif sev in ['WARN', 'WARNING'] %}bg-warning text-dark
+                                                {% elif sev == 'ERROR' %}bg-danger
+                                                {% elif sev in ['FATAL', 'CRITICAL'] %}bg-dark
+                                                {% else %}bg-light text-dark
+                                                {% endif %}">
+                                                {{ anomaly.severity }}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <span class="text-monospace">{{ anomaly.type }}</span>
+                                        </td>
+                                        <td>
+                                            <span class="badge bg-primary">{{ anomaly.count }}</span>
+                                        </td>
+                                        <td>
+                                            <button class="btn btn-sm btn-outline-primary" 
+                                                    onclick="showAnomalyDetails('{{ anomaly.line_number }}', '{{ anomaly.raw_log|replace("'", "\\'")|replace('"', '\\"') }}', '{{ anomaly.severity|replace("'", "\\'")|replace('"', '\\"') }}', '{{ anomaly.type|replace("'", "\\'")|replace('"', '\\"') }}', '{{ anomaly.confidence }}', '{{ anomaly.count }}', '{{ anomaly.line_numbers|join(', ') }}')">
+                                                <i class="fas fa-eye me-1"></i>View
+                                            </button>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="text-center py-5">
+                        <i class="fas fa-shield-check fa-4x text-success mb-3"></i>
+                        <h4 class="text-success">No Anomalies Detected!</h4>
+                        <p class="text-muted">Your log file appears to be clean with no suspicious patterns detected.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Severity Distribution -->
+{% if grouped_anomalies %}
+<div class="main-content">
+    <div class="container">
+        
+            <div class="col-lg-6">
+                <div class="card">
+                    <div class="card-header bg-success text-white">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-chart-bar me-2"></i>
+                            Severity Distribution
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="severityChart" width="400" height="200"></canvas>
+                    </div>
+                </div>
+            
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Recommendations -->
+<div class="main-content">
+    <div class="container">
+        <div class="card">
+            <div class="card-header bg-info text-white">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-lightbulb me-2"></i>
+                    Recommendations
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if result.anomaly_percentage > 5 %}
+                    <div class="alert alert-danger">
+                        <h6><i class="fas fa-exclamation-triangle me-2"></i>High Anomaly Rate Detected</h6>
+                        <p class="mb-0">Your system shows a high anomaly rate ({{ result.anomaly_percentage }}%). Immediate investigation is recommended.</p>
+                    </div>
+                {% elif result.anomaly_percentage > 1 %}
+                    <div class="alert alert-warning">
+                        <h6><i class="fas fa-exclamation-circle me-2"></i>Moderate Anomaly Rate Detected</h6>
+                        <p class="mb-0">Your system shows a moderate anomaly rate ({{ result.anomaly_percentage }}%). Regular monitoring is advised.</p>
+                    </div>
+                {% else %}
+                    <div class="alert alert-success">
+                        <h6><i class="fas fa-check-circle me-2"></i>System Health Good</h6>
+                        <p class="mb-0">Your system shows a low anomaly rate ({{ result.anomaly_percentage }}%). Continue regular monitoring.</p>
+                    </div>
+                {% endif %}
+                
+                <div class="row mt-3">
+                    <div class="col-md-6">
+                        <h6><i class="fas fa-tasks me-2"></i>Immediate Actions:</h6>
+                        <ul>
+                            <li>Review high-severity anomalies first</li>
+                            <li>Check system resources and performance</li>
+                            <li>Verify recent system changes</li>
+                            <li>Monitor for similar patterns in real-time</li>
+                        </ul>
+                    </div>
+                    <div class="col-md-6">
+                        <h6><i class="fas fa-shield-alt me-2"></i>Prevention Measures:</h6>
+                        <ul>
+                            <li>Implement automated monitoring</li>
+                            <li>Set up alert thresholds</li>
+                            <li>Regular log analysis</li>
+                            <li>Update security policies</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Anomaly Details Modal -->
+<div class="modal fade" id="anomalyModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    Anomaly Details
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6>Line Number(s):</h6>
+                        <p id="modal-line-number" class="text-muted"></p>
+                        <h6>Severity:</h6>
+                        <p id="modal-severity" class="text-muted"></p>
+                        <h6>Template (Pattern):</h6>
+                        <pre id="modal-template" class="bg-light p-2 rounded"></pre>
+                        <h6>Anomaly Score (Confidence):</h6>
+                        <p id="modal-confidence" class="text-muted"></p>
+                        <h6>Occurrences:</h6>
+                        <p id="modal-count" class="text-muted"></p>
+                        <h6>Explanation:</h6>
+                        <p id="modal-explanation" class="text-muted"></p>
+                    </div>
+                    <div class="col-md-6">
+                        <h6>Raw Log Entry (First Occurrence):</h6>
+                        <pre id="modal-raw-log" class="bg-light p-3 rounded" style="font-size: 0.9em; max-height: 200px; overflow-y: auto;"></pre>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Show anomaly details in modal
+function showAnomalyDetails(lineNumber, rawLog, severity, template, confidence, count, lineNumbers) {
+    document.getElementById('modal-line-number').textContent = lineNumbers;
+    document.getElementById('modal-severity').textContent = severity;
+    document.getElementById('modal-template').textContent = template;
+    document.getElementById('modal-confidence').textContent = confidence;
+    document.getElementById('modal-count').textContent = count;
+    document.getElementById('modal-raw-log').textContent = rawLog;
+    document.getElementById('modal-explanation').textContent = 'This log pattern was flagged as an anomaly because it is rare or unusual compared to previous logs (ML-based anomaly).';
+    new bootstrap.Modal(document.getElementById('anomalyModal')).show();
+}
+
+{% if grouped_anomalies %}
+
+// Severity Chart
+const severityCtx = document.getElementById('severityChart').getContext('2d');
+const severityData = {};
+{% for anomaly in grouped_anomalies %}
+    severityData['{{ anomaly.severity }}'] = (severityData['{{ anomaly.severity }}'] || 0) + 1;
+{% endfor %}
+
+new Chart(severityCtx, {
+    type: 'bar',
+    data: {
+        labels: Object.keys(severityData).map(key => key.toUpperCase()),
+        datasets: [{
+            label: 'Number of Anomalies',
+            data: Object.values(severityData),
+            backgroundColor: [
+                '#dc3545',
+                '#ffc107',
+                '#17a2b8'
+            ]
+        }]
+    },
+    options: {
+        responsive: true,
+        scales: {
+            y: {
+                beginAtZero: true,
+                ticks: {
+                    stepSize: 1
+                }
+            }
+        }
+    }
+});
+{% endif %}
+</script>
+{% endblock %} 
